@@ -209,14 +209,14 @@ export const productDetail = (id) => {
   return fetch(`${baseUrl}product/detail/?product_id=${id}`, requestOptions)
     .then((response) => response.json())
     .then((result) => {
-      return result
+      return result;
     })
     .catch((error) => {
-      return error
+      return error;
     });
 };
 
-export const addToCart = (productId, quantity, properties = {}) => {
+export const addToCart = (productId, quantity, properties) => {
   const myHeaders = new Headers();
   myHeaders.append("Content-Type", "application/json");
   getToken() && myHeaders.append("Authorization", `Bearer ${getToken()}`);
@@ -234,7 +234,69 @@ export const addToCart = (productId, quantity, properties = {}) => {
     redirect: "follow",
   };
 
-  return fetch(`${baseUrl}action/add-to-cart/`, requestOptions)
+  return fetch(`${baseUrl}order/add-to-cart/`, requestOptions)
+    .then((response) => response.json())
+    .then((result) => result)
+    .catch((error) => error);
+};
+
+export const getCartItems = () => {
+  const myHeaders = new Headers();
+  getToken() && myHeaders.append("Authorization", `Bearer ${getToken()}`);
+
+  const requestOptions = {
+    method: "GET",
+    headers: myHeaders,
+    redirect: "follow",
+  };
+
+  return fetch(`${baseUrl}order/cart-items/`, requestOptions)
+    .then((response) => response.json())
+    .then((result) => {
+      return result;
+    })
+    .catch((error) => {
+      return error;
+    });
+};
+
+export const removeFromCart = (productId) => {
+  const myHeaders = new Headers();
+  getToken() && myHeaders.append("Authorization", `Bearer ${getToken()}`);
+
+  const requestOptions = {
+    method: "DELETE",
+    headers: myHeaders,
+    redirect: "follow",
+  };
+
+  return fetch(
+    `${baseUrl}order/remove-from-cart/?product_id=${productId}`,
+    requestOptions,
+  )
+    .then((response) => response.json())
+    .then((result) => {
+      return result;
+    })
+    .catch((error) => {
+      return error;
+    });
+};
+
+export const removeCartItem = (productId) => {
+  const myHeaders = new Headers();
+  getToken() && myHeaders.append("Authorization", `Bearer ${getToken()}`);
+
+  const requestOptions = {
+    method: "DELETE",
+    headers: myHeaders,
+    redirect: "follow",
+  };
+
+  return fetch(
+    `${baseUrl}order/remove-from-cart/?product_id=${productId}`,
+    requestOptions,
+  )
     .then((response) => response.json())
     .then((result) => {
       return result;

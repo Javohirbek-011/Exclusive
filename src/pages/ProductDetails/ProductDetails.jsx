@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import { AiFillStar, AiOutlineHeart } from "react-icons/ai";
+import { AiOutlineHeart } from "react-icons/ai";
+import { FaStar } from "react-icons/fa";
 import { BsTruck, BsArrowRepeat } from "react-icons/bs";
 import { baseUrl } from "../../services/config";
 import { getProduct, addToWishlist, delToWishlist, addToCart } from "../../services";
@@ -148,25 +149,15 @@ export default function ProductDetails() {
       delToWishlist(product.id).then(() => {
         setIsLiked(false);
         updateProductLike(product.id, false);
-        toast.success("Mahsulot sevimlardan olib tashlandi!", {
-          autoClose: 1500,
-        });
       }).catch(() => {
-        toast.error("Xatolik yuz berdi!", {
-          autoClose: 1500,
-        });
+        console.error("Error removing from wishlist");
       });
     } else {
       addToWishlist(product.id).then(() => {
         setIsLiked(true);
         updateProductLike(product.id, true);
-        toast.success("Mahsulot sevimlaringa qo'shildi!", {
-          autoClose: 1500,
-        });
       }).catch(() => {
-        toast.error("Xatolik yuz berdi!", {
-          autoClose: 1500,
-        });
+        console.error("Error adding to wishlist");
       });
     }
   };
@@ -201,8 +192,10 @@ export default function ProductDetails() {
           <h1 className="text-3xl font-semibold mb-2">{product.title}</h1>
 
           <div className="flex items-center gap-2 mb-3">
-            <div className="flex text-yellow-400 text-lg">
-              {"★".repeat(product.stars)}
+            <div className="flex text-yellow-400 text-lg gap-1">
+              {[...Array(product.stars)].map((_, i) => (
+                <FaStar key={i} size={18} />
+              ))}
             </div>
             <p className="text-gray-600 text-sm">
               ({product.review_quantity} Reviews)

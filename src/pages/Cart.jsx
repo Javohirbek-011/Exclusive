@@ -3,25 +3,69 @@ import { Link } from "react-router-dom";
 import { AiOutlineDelete } from "react-icons/ai";
 import { baseUrl } from "../services/config";
 import { toast } from "react-toastify";
+import { getCartItems, removeFromCart } from "../services";
+import { getToken } from "../services/token";
 
 const emptyGif = "https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif";
 
 export default function Cart() {
-  const [cartItems, setCartItems] = useState(() => {
-    const saved = localStorage.getItem("cartItems");
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        return [];
-      }
-    }
-    return [];
-  });
+  const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setLoading(false);
+    if (getToken()) {
+      getCartItems()
+        .then((response) => {
+          console.log("Cart API Response:", response);
+          let items = [];
+
+          if (response && Array.isArray(response)) {
+            items = response;
+          } else if (response && response.results) {
+            items = response.results;
+          } else if (response && response.data) {
+            items = response.data;
+          } else if (response && response.cart_items) {
+            items = response.cart_items;
+          }
+
+          // Normalize items structure
+          const normalizedItems = items.map((item) => ({
+            id: item.id || item.product_id,
+            product_id: item.product_id || item.id,
+            title: item.title,
+            price: item.price,
+            quantity: item.quantity || 1,
+            pictures: item.pictures.file,
+            properties: item.properties || {},
+          }));
+
+          console.log("Normalized cart items:", normalizedItems);
+          setCartItems(normalizedItems);
+        })
+        .catch((error) => {
+          console.error("Error fetching cart items:", error);
+          const saved = localStorage.getItem("cartItems");
+          if (saved) {
+            try {
+              setCartItems(JSON.parse(saved));
+            } catch {
+              setCartItems([]);
+            }
+          }
+        })
+        .finally(() => setLoading(false));
+    } else {
+      const saved = localStorage.getItem("cartItems");
+      if (saved) {
+        try {
+          setCartItems(JSON.parse(saved));
+        } catch {
+          setCartItems([]);
+        }
+      }
+      setLoading(false);
+    }
   }, []);
 
   const increaseQuantity = (id) => {
@@ -43,17 +87,63 @@ export default function Cart() {
   };
 
   const removeItem = (id) => {
-    setCartItems((prev) => {
-      const updatedCart = prev.filter((item) => item.id !== id);
-      toast.success("Mahsulot savatdan o'chirildi!", {
-        autoClose: 1500,
+    if (getToken()) {
+      removeFromCart(id)
+        .then((response) => {
+          console.log("Delete response:", response);
+          toast.success("Mahsulot savatdan o'chirildi!", {
+            autoClose: 1500,
+          });
+          // Refetch cart items from API to get updated list
+          getCartItems()
+            .then((newResponse) => {
+              console.log("Updated cart after delete:", newResponse);
+              let items = [];
+              if (newResponse && Array.isArray(newResponse)) {
+                items = newResponse;
+              } else if (newResponse && newResponse.results) {
+                items = newResponse.results;
+              } else if (newResponse && newResponse.data) {
+                items = newResponse.data;
+              } else if (newResponse && newResponse.cart_items) {
+                items = newResponse.cart_items;
+              }
+              const normalizedItems = items.map((item) => ({
+                id: item.id || item.product_id,
+                product_id: item.product_id || item.id,
+                title: item.title,
+                price: item.price,
+                quantity: item.quantity || 1,
+                pictures: item.pictures.file,
+                properties: item.properties || {},
+              }));
+              setCartItems(normalizedItems);
+            })
+            .catch((error) => {
+              console.error("Error refetching cart:", error);
+            });
+        })
+        .catch((error) => {
+          console.error("Error removing from cart:", error);
+          toast.error("Savatdan o'chirishda xatolik!", {
+            autoClose: 1500,
+          });
+        });
+    } else {
+      setCartItems((prev) => {
+        const updatedCart = prev.filter((item) => item.id !== id);
+        toast.success("Mahsulot savatdan o'chirildi!", {
+          autoClose: 1500,
+        });
+        return updatedCart;
       });
-      return updatedCart;
-    });
+    }
   };
 
   useEffect(() => {
-    localStorage.setItem("cartItems", JSON.stringify(cartItems));
+    if (getToken()) {
+      localStorage.setItem("cartItems", JSON.stringify(cartItems));
+    }
   }, [cartItems]);
 
   const totalPrice = cartItems.reduce(

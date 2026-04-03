@@ -106,7 +106,7 @@ export default function Home({ categoryData, productData }) {
 
             <div className="flex gap-8">
               <img
-                src={`${baseUrl}${selectedProduct.pictures[0]}`}
+                src={`${baseUrl}${selectedProduct.pictures[0]?.file}`}
                 className="w-65 h-80 object-cover rounded-xl shadow"
               />
 
@@ -182,7 +182,6 @@ export default function Home({ categoryData, productData }) {
 
                 <button
                   onClick={() => {
-                    // Agar color yoki size required bo'lsa
                     if (selectedProduct.properties?.color && !selectedColor) {
                       toast.warning("Iltimos, rangni tanlang!");
                       return;
@@ -201,60 +200,34 @@ export default function Home({ categoryData, productData }) {
                       },
                     };
 
-                    // Token borsa API'ga yubor
                     if (getToken()) {
-                      addToCart(
-                        selectedProduct.id,
-                        quantity,
-                        cartData.properties,
-                      )
+                      addToCart(selectedProduct.id, quantity, cartData.properties)
                         .then((response) => {
                           console.log("API response:", response);
-                          if (
-                            response.success ||
-                            response.message ||
-                            response.status === "success"
-                          ) {
-                            toast.success(`${quantity}ta mahsulot savatga qo'shildi!`);
-                            setOpenModal(false);
-                          } else {
-                            toast.error(
-                              response.error ||
-                                response.message ||
-                                "Xatolik yuz berdi",
-                            );
-                          }
+                          toast.success(quantity + "ta mahsulot savatga qo'shildi!");
+                          setOpenModal(false);
                         })
                         .catch((error) => {
                           console.error("API error:", error);
                           toast.error("Xatolik yuz berdi");
                         });
                     } else {
-                      // Token bo'lmasa localStorage'da saql
-                      const cartItems =
-                        JSON.parse(localStorage.getItem("cartItems")) || [];
-                      const existingItem = cartItems.find(
-                        (item) => item.id === selectedProduct.id,
-                      );
-
+                      const cartItems = JSON.parse(localStorage.getItem("cartItems")) || [];
+                      const existingItem = cartItems.find((item) => item.id === selectedProduct.id);
+                      const normalizedProduct = {
+                        ...selectedProduct,
+                        pictures: selectedProduct.pictures.map(pic => typeof pic === 'string' ? pic : pic.file),
+                        quantity: quantity,
+                        properties: cartData.properties,
+                      };
                       if (existingItem) {
                         existingItem.quantity += quantity;
                         existingItem.properties = cartData.properties;
                       } else {
-                        cartItems.push({
-                          ...selectedProduct,
-                          quantity: quantity,
-                          properties: cartData.properties,
-                        });
+                        cartItems.push(normalizedProduct);
                       }
-
-                      localStorage.setItem(
-                        "cartItems",
-                        JSON.stringify(cartItems),
-                      );
-                      toast.success(
-                        `${quantity}ta mahsulot savatga qo'shildi!`,
-                      );
+                      localStorage.setItem("cartItems", JSON.stringify(cartItems));
+                      toast.success(quantity + "ta mahsulot savatga qo'shildi!");
                       setOpenModal(false);
                     }
                   }}
@@ -459,7 +432,7 @@ export default function Home({ categoryData, productData }) {
           <h1 className="text-3xl font-bold">Best Selling Products</h1>
 
           <button className="bg-red-500 text-white px-8 py-2 rounded-md hover:bg-red-600 transition">
-            View All
+            <Link to="/search">View All</Link>
           </button>
         </div>
 
@@ -475,8 +448,6 @@ export default function Home({ categoryData, productData }) {
             />
           ))}
         </div>
-
-        
       </section>
       <section className="container mx-auto mt-20">
         <div

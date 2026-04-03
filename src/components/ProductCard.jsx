@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { AiOutlineHeart, AiOutlineEye } from "react-icons/ai";
-import { FaHeart } from "react-icons/fa";
+import { FaHeart, FaStar } from "react-icons/fa";
 import { addToWishlist, delToWishlist, productDetail } from "../services";
 import { getToken } from "../services/token";
 import { baseUrl } from "../services/config";
@@ -40,9 +40,6 @@ export default function ProductCard({
                 delToWishlist(item.id).then((info) => {
                   console.log(info);
                   updateProductLike(item.id, false);
-                  toast.success("Mahsulot sevimlardan olib tashlandi!", {
-                    autoClose: 1500,
-                  });
                 });
               }}
             />
@@ -54,19 +51,11 @@ export default function ProductCard({
                   addToWishlist(item?.id)
                     .then(() => {
                       updateProductLike(item.id, true);
-                      toast.success("Mahsulot sevimlaringa qo'shildi!", {
-                        autoClose: 1500,
-                      });
                     })
                     .catch(() => {
-                      toast.error("Sevimlaringa qo'shishda xatolik!", {
-                        autoClose: 1500,
-                      });
+                      console.error("Error adding to wishlist");
                     });
                 } else {
-                  toast.warning("Ro'yxatdan o'ting va qayta urining!", {
-                    autoClose: 1500,
-                  });
                   navigate("/signup");
                 }
               }}
@@ -93,10 +82,24 @@ export default function ProductCard({
         <button
           className="absolute bottom-0 left-0 w-full py-2 bg-black text-white text-sm opacity-0 group-hover:opacity-100 transition"
           onClick={() => {
-            productDetail(item.id).then((info) => {
-              setSelectedProduct(info);
-            });
-            setOpenModal(true);
+            if (setSelectedProduct && setOpenModal) {
+              productDetail(item.id).then((info) => {
+                setSelectedProduct(info);
+              });
+              setOpenModal(true);
+            } else {
+              const cartItems = JSON.parse(localStorage.getItem("cartItems")) || [];
+              const existingItem = cartItems.find((cartItem) => cartItem.id === item.id);
+              if (existingItem) {
+                existingItem.quantity += 1;
+              } else {
+                cartItems.push({ ...item, quantity: 1 });
+              }
+              localStorage.setItem("cartItems", JSON.stringify(cartItems));
+              toast.success(`Mahsulot savatga qo'shildi!`, {
+                autoClose: 1500,
+              });
+            }
           }}
         >
           Add To Cart
@@ -112,7 +115,11 @@ export default function ProductCard({
       </div>
 
       <div className="flex items-center gap-1 mt-1 text-yellow-400 text-sm">
-        ⭐⭐⭐⭐⭐
+        <FaStar size={14} />
+        <FaStar size={14} />
+        <FaStar size={14} />
+        <FaStar size={14} />
+        <FaStar size={14} />
         <span className="text-gray-500 ml-2">(88)</span>
       </div>
     </div>
