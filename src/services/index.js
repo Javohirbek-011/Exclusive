@@ -271,33 +271,10 @@ export const removeFromCart = (productId) => {
   };
 
   return fetch(
-    `${baseUrl}order/remove-from-cart/?product_id=${productId}`,
+    `${baseUrl}order/remove-from-cart?cart_item_id=${productId}`,
     requestOptions,
   )
-    .then((response) => response.json())
-    .then((result) => {
-      return result;
-    })
-    .catch((error) => {
-      return error;
-    });
-};
-
-export const removeCartItem = (productId) => {
-  const myHeaders = new Headers();
-  getToken() && myHeaders.append("Authorization", `Bearer ${getToken()}`);
-
-  const requestOptions = {
-    method: "DELETE",
-    headers: myHeaders,
-    redirect: "follow",
-  };
-
-  return fetch(
-    `${baseUrl}order/remove-from-cart/?product_id=${productId}`,
-    requestOptions,
-  )
-    .then((response) => response.json())
+    .then((response) => response.text())
     .then((result) => {
       return result;
     })

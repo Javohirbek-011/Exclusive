@@ -13,143 +13,10 @@ export default function Cart() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (getToken()) {
-      getCartItems()
-        .then((response) => {
-          console.log("Cart API Response:", response);
-          let items = [];
-
-          if (response && Array.isArray(response)) {
-            items = response;
-          } else if (response && response.results) {
-            items = response.results;
-          } else if (response && response.data) {
-            items = response.data;
-          } else if (response && response.cart_items) {
-            items = response.cart_items;
-          }
-
-          // Normalize items structure
-          const normalizedItems = items.map((item) => ({
-            id: item.id || item.product_id,
-            product_id: item.product_id || item.id,
-            title: item.title,
-            price: item.price,
-            quantity: item.quantity || 1,
-            pictures: item.pictures.file,
-            properties: item.properties || {},
-          }));
-
-          console.log("Normalized cart items:", normalizedItems);
-          setCartItems(normalizedItems);
-        })
-        .catch((error) => {
-          console.error("Error fetching cart items:", error);
-          const saved = localStorage.getItem("cartItems");
-          if (saved) {
-            try {
-              setCartItems(JSON.parse(saved));
-            } catch {
-              setCartItems([]);
-            }
-          }
-        })
-        .finally(() => setLoading(false));
-    } else {
-      const saved = localStorage.getItem("cartItems");
-      if (saved) {
-        try {
-          setCartItems(JSON.parse(saved));
-        } catch {
-          setCartItems([]);
-        }
-      }
-      setLoading(false);
-    }
+    getCartItems()?.then((info) => {
+      setCartItems(info);
+    });
   }, []);
-
-  const increaseQuantity = (id) => {
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, quantity: item.quantity + 1 } : item,
-      ),
-    );
-  };
-
-  const decreaseQuantity = (id) => {
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === id && item.quantity > 1
-          ? { ...item, quantity: item.quantity - 1 }
-          : item,
-      ),
-    );
-  };
-
-  const removeItem = (id) => {
-    if (getToken()) {
-      removeFromCart(id)
-        .then((response) => {
-          console.log("Delete response:", response);
-          toast.success("Mahsulot savatdan o'chirildi!", {
-            autoClose: 1500,
-          });
-          // Refetch cart items from API to get updated list
-          getCartItems()
-            .then((newResponse) => {
-              console.log("Updated cart after delete:", newResponse);
-              let items = [];
-              if (newResponse && Array.isArray(newResponse)) {
-                items = newResponse;
-              } else if (newResponse && newResponse.results) {
-                items = newResponse.results;
-              } else if (newResponse && newResponse.data) {
-                items = newResponse.data;
-              } else if (newResponse && newResponse.cart_items) {
-                items = newResponse.cart_items;
-              }
-              const normalizedItems = items.map((item) => ({
-                id: item.id || item.product_id,
-                product_id: item.product_id || item.id,
-                title: item.title,
-                price: item.price,
-                quantity: item.quantity || 1,
-                pictures: item.pictures.file,
-                properties: item.properties || {},
-              }));
-              setCartItems(normalizedItems);
-            })
-            .catch((error) => {
-              console.error("Error refetching cart:", error);
-            });
-        })
-        .catch((error) => {
-          console.error("Error removing from cart:", error);
-          toast.error("Savatdan o'chirishda xatolik!", {
-            autoClose: 1500,
-          });
-        });
-    } else {
-      setCartItems((prev) => {
-        const updatedCart = prev.filter((item) => item.id !== id);
-        toast.success("Mahsulot savatdan o'chirildi!", {
-          autoClose: 1500,
-        });
-        return updatedCart;
-      });
-    }
-  };
-
-  useEffect(() => {
-    if (getToken()) {
-      localStorage.setItem("cartItems", JSON.stringify(cartItems));
-    }
-  }, [cartItems]);
-
-  const totalPrice = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0,
-  );
 
   return (
     <div className="container mx-auto px-10 mt-10">
@@ -163,20 +30,7 @@ export default function Cart() {
 
       <h1 className="text-3xl font-bold mb-6">Shopping Cart</h1>
 
-      {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="border border-gray-200 rounded-lg p-4 bg-white animate-pulse"
-            >
-              <div className="h-20 bg-gray-200 rounded mb-4"></div>
-              <div className="h-4 bg-gray-200 rounded mb-2"></div>
-              <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-            </div>
-          ))}
-        </div>
-      ) : cartItems.length === 0 ? (
+      {cartItems.length === 0 ? (
         <div className="text-center py-20">
           <img src={emptyGif} alt="Empty cart" className="mx-auto h-56" />
           <p className="mt-6 text-xl font-medium">Mahsulot mavjud emas</p>
@@ -201,7 +55,7 @@ export default function Cart() {
                 </tr>
               </thead>
               <tbody>
-                {cartItems.map((item) => (
+                {cartItems?.cart_items?.map((item) => (
                   <tr key={item.id} className="border-b">
                     <td className="px-4 py-4 flex items-center gap-3">
                       <img
@@ -252,7 +106,16 @@ export default function Cart() {
                     <td className="px-4 py-4">${item.price * item.quantity}</td>
                     <td className="px-4 py-4">
                       <button
-                        onClick={() => removeItem(item.id)}
+                        onClick={() =>
+                          removeFromCart(item.id)?.then((info) => {
+                            console.log(info);
+                            if (info == " ") {
+                              getCartItems()?.then((info) => {
+                                setCartItems(info);
+                              });
+                            }
+                          })
+                        }
                         className="text-red-500 hover:text-red-700"
                       >
                         <AiOutlineDelete size={20} />
@@ -269,7 +132,7 @@ export default function Cart() {
 
             <div className="flex justify-between mb-2">
               <span>Subtotal</span>
-              <span>${totalPrice.toFixed(2)}</span>
+              {/* <span>${totalPrice?.toFixed(2)}</span> */}
             </div>
 
             <div className="flex justify-between mb-2">
@@ -279,7 +142,7 @@ export default function Cart() {
 
             <div className="flex justify-between font-semibold text-lg border-t pt-2">
               <span>Total</span>
-              <span>${totalPrice.toFixed(2)}</span>
+              {/* <span>${totalPrice?.toFixed(2)}</span> */}
             </div>
 
             <button className="w-full mt-6 bg-red-500 text-white py-2 rounded-md hover:bg-red-600 transition">
