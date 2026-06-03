@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { userDetail, userUpdate } from "../services";
+import { getToken } from "../services/token";
+import { toast } from "react-toastify";
 
 export default function AccountProfile() {
   const [firstName, setFirstName] = useState("");
@@ -13,253 +15,242 @@ export default function AccountProfile() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const token = localStorage.getItem("shopToken");
-    if (!token) return;
-
-    userDetail().then((data) => {
-      if (!data) return;
-
-      setFirstName(data.first_name || data.firstName || data.firstname || "");
-      setLastName(data.last_name || data.lastName || data.lastname || "");
-      setEmail(data.email || data.email_or_phone || data.emailOrPhone || "");
-      setPhone(data.phone || data.phone_number || data.phoneNumber || "");
-      setAddress(data.address || "");
-    });
+    if (!getToken()) {
+      navigate("/login");
+      return;
+    }
+    loadUserData();
   }, []);
 
+  const loadUserData = () => {
+    userDetail().then((data) => {
+      if (!data) return;
+      setFirstName(data.first_name || data.firstName || "");
+      setLastName(data.last_name || data.lastName || "");
+      setEmail(data.email || data.email_or_phone || "");
+      setPhone(data.phone || data.phone_number || "");
+      setAddress(data.address || "");
+    });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setMessage({ type: "", text: "" });
+
+    if (newPassword && newPassword !== confirmPassword) {
+      setMessage({ type: "error", text: "Yangi parol va tasdiqlash paroli mos kelmadi!" });
+      return;
+    }
+
+    if (newPassword && newPassword.length < 6) {
+      setMessage({ type: "error", text: "Yangi parol kamida 6 ta belgidan iborat bo'lishi kerak!" });
+      return;
+    }
+
+    setLoading(true);
+
+    const passwordToSend = newPassword && newPassword === confirmPassword ? newPassword : undefined;
+
+    userUpdate(email, firstName, lastName, address, phone, passwordToSend)
+      .then((info) => {
+        // 200 yoki muvaffaqiyatli javob
+        const isSuccess =
+          info?.success ||
+          info?.first_name ||
+          info?.email ||
+          info?.message?.toLowerCase().includes("success") ||
+          (info && !info.error && !info.detail && !info._status) ||
+          (info._status && info._status === 200);
+
+        if (isSuccess) {
+          setMessage({ type: "success", text: "Profil muvaffaqiyatli yangilandi!" });
+          toast.success("Profil yangilandi!");
+          setCurrentPassword("");
+          setNewPassword("");
+          setConfirmPassword("");
+          loadUserData();
+        } else {
+          const errMsg =
+            info?.detail ||
+            info?.error ||
+            info?.message ||
+            info?.non_field_errors?.[0] ||
+            "Profilni yangilashda xatolik yuz berdi";
+          setMessage({ type: "error", text: errMsg });
+        }
+      })
+      .catch(() => {
+        setMessage({ type: "error", text: "Tarmoq xatosi. Qayta urining." });
+      })
+      .finally(() => setLoading(false));
+  };
+
   return (
-    <section className="container mx-auto mt-10 mb-20 px-20">
-      <p className="text-gray-500 text-sm mb-8">
-        Home / <span className="text-black">My Account</span>
+    <section className="container mx-auto mt-6 mb-20 px-4 md:px-10 lg:px-20">
+      {/* Breadcrumb */}
+      <p className="text-gray-500 text-sm mb-6">
+        Home / <span className="text-black font-medium">My Account</span>
       </p>
 
-      <p className="text-right text-sm mb-6">
-        Welcome!{" "}
-        <span className="text-red-500 font-semibold">
-          {firstName || "User"}
-        </span>
+      <p className="text-right text-sm mb-5">
+        Xush kelibsiz!{" "}
+        <span className="text-red-500 font-semibold">{firstName || "User"}</span>
       </p>
 
-      <div className="grid grid-cols-4 gap-10">
-        <div className="col-span-1">
-          <h3 className="font-semibold text-gray-700 mb-2">
-            Manage My Account
-          </h3>
-          <ul className="mb-6 ml-3 space-y-1 text-sm">
-            <NavLink to="/account/profile">
-              <li className="text-red-500 font-medium cursor-pointer">
-                My Profile
-              </li>
-            </NavLink>
-            <NavLink to="/account/address">
-              <li className="cursor-pointer hover:text-red-500 transition">
-                Address Book
-              </li>
-            </NavLink>
-            <NavLink to="/account/payment">
-              <li className="cursor-pointer hover:text-red-500 transition">
-                My Payment Options
-              </li>
-            </NavLink>
-          </ul>
+      <div className="flex flex-col md:grid md:grid-cols-4 gap-8">
+        {/* Sidebar */}
+        <div className="md:col-span-1">
+          {/* Mobile toggle */}
+          <button
+            className="md:hidden flex items-center gap-2 text-sm font-semibold mb-3 text-gray-700"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          >
+            <span>☰</span> Menyu
+          </button>
 
-          <h3 className="font-semibold text-gray-700 mb-2">My Orders</h3>
-          <ul className="mb-6 ml-3 space-y-1 text-sm">
-            <NavLink to="/account/returns">
-              <li className="cursor-pointer hover:text-red-500 transition">
-                My Returns
-              </li>
-            </NavLink>
-            <NavLink to="/account/cancellations">
-              <li className="cursor-pointer hover:text-red-500 transition">
-                My Cancellations
-              </li>
-            </NavLink>
-          </ul>
+          <div className={`${mobileMenuOpen ? "block" : "hidden"} md:block`}>
+            <h3 className="font-semibold text-gray-700 mb-2 text-sm">Hisobni boshqarish</h3>
+            <ul className="mb-5 ml-3 space-y-2 text-sm">
+              <li className="text-red-500 font-medium cursor-pointer">Mening profilim</li>
+              <NavLink to="/account/address">
+                <li className="cursor-pointer hover:text-red-500 transition py-0.5">Manzil kitobi</li>
+              </NavLink>
+              <NavLink to="/account/payment">
+                <li className="cursor-pointer hover:text-red-500 transition py-0.5">To'lov usullari</li>
+              </NavLink>
+            </ul>
 
-          <h3 className="font-semibold text-gray-700 mb-2">My Wishlist</h3>
-          <ul className="ml-3 text-sm">
-            <NavLink to="/wishlist">
-              <li className="cursor-pointer hover:text-red-500 transition">
-                Wishlist
-              </li>
-            </NavLink>
-          </ul>
+            <h3 className="font-semibold text-gray-700 mb-2 text-sm">Buyurtmalarim</h3>
+            <ul className="mb-5 ml-3 space-y-2 text-sm">
+              <NavLink to="/account/returns">
+                <li className="cursor-pointer hover:text-red-500 transition py-0.5">Qaytarishlar</li>
+              </NavLink>
+              <NavLink to="/account/cancellations">
+                <li className="cursor-pointer hover:text-red-500 transition py-0.5">Bekor qilishlar</li>
+              </NavLink>
+            </ul>
+
+            <h3 className="font-semibold text-gray-700 mb-2 text-sm">Sevimlilari</h3>
+            <ul className="ml-3 text-sm">
+              <NavLink to="/like">
+                <li className="cursor-pointer hover:text-red-500 transition py-0.5">Wishlist</li>
+              </NavLink>
+            </ul>
+          </div>
         </div>
 
-        <div className="col-span-3 border rounded-xl p-8 shadow-sm">
-          <h2 className="text-xl font-semibold mb-6 text-red-500">
-            Edit Your Profile
-          </h2>
+        {/* Form */}
+        <div className="md:col-span-3 border rounded-xl p-5 md:p-8 shadow-sm">
+          <h2 className="text-lg md:text-xl font-semibold mb-5 text-red-500">Profilni tahrirlash</h2>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setMessage({ type: "", text: "" });
-
-              // Password validation
-              if (newPassword && newPassword !== confirmPassword) {
-                setMessage({
-                  type: "error",
-                  text: "New password and confirm password do not match!",
-                });
-                return;
-              }
-
-              setLoading(true);
-
-              const passwordToSend =
-                newPassword && newPassword === confirmPassword
-                  ? newPassword
-                  : currentPassword;
-
-              userUpdate(
-                email,
-                firstName,
-                lastName,
-                address,
-                phone,
-                passwordToSend,
-              )
-                .then((info) => {
-                  console.log("Response from update:", info);
-                  
-                  if (info.success || info.message === "Profile updated successfully" || info.first_name) {
-                    setMessage({
-                      type: "success",
-                      text: "Profile updated successfully!",
-                    });
-                    
-                    // Reset password fields
-                    setCurrentPassword("");
-                    setNewPassword("");
-                    setConfirmPassword("");
-
-                    // Reload user data
-                    userDetail().then((data) => {
-                      if (data) {
-                        setFirstName(data.first_name || data.firstName || data.firstname || "");
-                        setLastName(data.last_name || data.lastName || data.lastname || "");
-                        setEmail(data.email || data.email_or_phone || data.emailOrPhone || "");
-                        setPhone(data.phone || data.phone_number || data.phoneNumber || "");
-                        setAddress(data.address || "");
-                      }
-                    });
-                  } else {
-                    setMessage({
-                      type: "error",
-                      text: info.error || info.message || "Failed to update profile",
-                    });
-                  }
-                })
-                .catch((error) => {
-                  console.error("Update error:", error);
-                  setMessage({
-                    type: "error",
-                    text: "An error occurred while updating profile",
-                  });
-                })
-                .finally(() => {
-                  setLoading(false);
-                });
-            }}
-          >
+          <form onSubmit={handleSubmit}>
+            {/* Message */}
             {message.text && (
               <div
-                className={`mb-6 p-4 rounded-md text-sm font-medium ${
+                className={`mb-5 p-3 rounded-md text-sm font-medium ${
                   message.type === "success"
-                    ? "bg-green-100 text-green-800 border border-green-300"
-                    : "bg-red-100 text-red-800 border border-red-300"
+                    ? "bg-green-50 text-green-700 border border-green-300"
+                    : "bg-red-50 text-red-700 border border-red-300"
                 }`}
               >
                 {message.text}
               </div>
             )}
-            <div className="grid grid-cols-2 gap-6 mb-6">
+
+            {/* Name fields */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
               <div>
-                <p className="text-sm mb-1">First Name</p>
+                <label className="text-xs text-gray-500 mb-1 block">Ism</label>
                 <input
                   type="text"
-                  placeholder="Md"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm"
+                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm focus:ring-2 focus:ring-red-300 transition"
+                  placeholder="Ism"
                 />
               </div>
-
               <div>
-                <p className="text-sm mb-1">Last Name</p>
+                <label className="text-xs text-gray-500 mb-1 block">Familiya</label>
                 <input
+                  type="text"
                   value={lastName}
-                  type="text"
-                  placeholder="Rimel"
                   onChange={(e) => setLastName(e.target.value)}
-                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm"
+                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm focus:ring-2 focus:ring-red-300 transition"
+                  placeholder="Familiya"
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-6 mb-8">
+
+            {/* Email & Phone */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
               <div>
-                <p className="text-sm mb-1">Email</p>
+                <label className="text-xs text-gray-500 mb-1 block">Email</label>
                 <input
+                  type="text"
                   value={email}
-                  type="text"
-                  placeholder="rimel1111@gmail.com"
                   onChange={(e) => setEmail(e.target.value)}
-                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm"
+                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm focus:ring-2 focus:ring-red-300 transition"
+                  placeholder="email@example.com"
                 />
               </div>
-
               <div>
-                <p className="text-sm mb-1">Phone</p>
+                <label className="text-xs text-gray-500 mb-1 block">Telefon</label>
                 <input
+                  type="text"
                   value={phone}
-                  type="text"
-                  placeholder="(123) 456-7890"
                   onChange={(e) => setPhone(e.target.value)}
-                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm"
+                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm focus:ring-2 focus:ring-red-300 transition"
+                  placeholder="+998 90 123 45 67"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-6 mb-8">
-              <div>
-                <p className="text-sm mb-1">Address</p>
-                <input
-                  value={address}
-                  type="text"
-                  placeholder="Kingston, 5236, United State"
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm"
-                />
-              </div>
+            {/* Address */}
+            <div className="mb-6">
+              <label className="text-xs text-gray-500 mb-1 block">Manzil</label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm focus:ring-2 focus:ring-red-300 transition"
+                placeholder="Shahar, ko'cha, uy"
+              />
             </div>
-            <h3 className="text-sm font-semibold mb-3">Password Changes</h3>
-            <input
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-              type="password"
-              placeholder="Current Password"
-              className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm mb-4"
-            />
-            <input
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              type="password"
-              placeholder="New Password"
-              className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm mb-4"
-            />
-            <input
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              type="password"
-              placeholder="Confirm New Password"
-              className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm mb-8"
-            />
-            <div className="flex items-center justify-end gap-5">
+
+            {/* Password */}
+            <h3 className="text-sm font-semibold mb-3 text-gray-700">Parolni o'zgartirish</h3>
+            <div className="space-y-3 mb-6">
+              <input
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                type="password"
+                placeholder="Joriy parol"
+                className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm focus:ring-2 focus:ring-red-300 transition"
+              />
+              <input
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                type="password"
+                placeholder="Yangi parol"
+                className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm focus:ring-2 focus:ring-red-300 transition"
+              />
+              <input
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                type="password"
+                placeholder="Yangi parolni tasdiqlash"
+                className="bg-gray-100 px-4 py-3 rounded-md w-full outline-none text-sm focus:ring-2 focus:ring-red-300 transition"
+              />
+            </div>
+
+            {/* Buttons */}
+            <div className="flex items-center justify-end gap-4 flex-wrap">
               <button
                 type="button"
                 onClick={() => {
@@ -267,22 +258,21 @@ export default function AccountProfile() {
                   setNewPassword("");
                   setConfirmPassword("");
                   setMessage({ type: "", text: "" });
+                  loadUserData();
                 }}
                 className="text-gray-600 text-sm hover:underline"
               >
-                Cancel
+                Bekor qilish
               </button>
 
               <button
                 type="submit"
                 disabled={loading}
                 className={`${
-                  loading
-                    ? "bg-red-300 cursor-not-allowed"
-                    : "bg-red-500 hover:bg-red-600"
-                } text-white px-8 py-3 rounded-md text-sm transition`}
+                  loading ? "bg-red-300 cursor-not-allowed" : "bg-red-500 hover:bg-red-600"
+                } text-white px-8 py-3 rounded-md text-sm transition font-medium`}
               >
-                {loading ? "Saving..." : "Save Changes"}
+                {loading ? "Saqlanmoqda..." : "Saqlash"}
               </button>
             </div>
           </form>

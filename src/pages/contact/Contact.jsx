@@ -12,124 +12,106 @@ export default function Contact() {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!name || !email || !phone || !message) {
-      toast.error("Barcha maydonlarni to'ldirishingiz kerak!", {
-        autoClose: 2000,
-      });
+      toast.error("Barcha maydonlarni to'ldirishingiz kerak!", { autoClose: 2000 });
       return;
     }
-
-    setTimeout(() => {
-      toast.success("Xabaringiz muvaffaqiyatli yuborildi! 24 soat ichida sizga qaytish qilishimiz kerak!", {
-        autoClose: 2000,
-      });
-      setName("");
-      setEmail("");
-      setPhone("");
-      setMessage("");
-    }, 500);
+    toast.success("Xabaringiz muvaffaqiyatli yuborildi!", { autoClose: 2000 });
+    setName("");
+    setEmail("");
+    setPhone("");
+    setMessage("");
   };
 
   return (
-    <section className="container mx-auto mt-10 mb-20 px-20">
+    <section className="container mx-auto mt-10 mb-20 px-4 md:px-10 lg:px-20">
 
-      {}
+      {/* Breadcrumb */}
       <p className="text-gray-500 text-sm mb-8">
-        <Link to={"/"} className="hover:text-black">
-          Home
-        </Link>{" "}/ <span className="text-black">Contact</span>
+        <Link to="/" className="hover:text-red-500 transition">Home</Link>
+        {" "}/ <span className="text-black font-medium">Contact</span>
       </p>
 
-      <div className="grid grid-cols-2 gap-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
 
-        {}
-        <div className=" rounded-xl p-8 shadow-sm">
+        {/* Left: contact info */}
+        <div className="border rounded-xl p-6 md:p-8 shadow-sm space-y-6">
 
-          {}
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-500 text-2xl">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-red-100 flex items-center justify-center text-red-500 text-xl">
               <FiPhoneCall />
             </div>
-
             <div>
-              <h3 className="font-semibold text-lg mb-1">Call To Us</h3>
-              <p className="text-gray-600 text-sm mb-3">
+              <h3 className="font-semibold text-base mb-1">Call To Us</h3>
+              <p className="text-gray-500 text-sm mb-2">
                 We are available 24/7, 7 days a week.
               </p>
-              <p className="text-sm">Phone: +8801611112222</p>
+              <p className="text-sm font-medium">Phone: +8801611112222</p>
             </div>
           </div>
 
-          <hr className="my-6" />
+          <hr />
 
-          {}
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-500 text-2xl">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-red-100 flex items-center justify-center text-red-500 text-xl">
               <FiMail />
             </div>
-
             <div>
-              <h3 className="font-semibold text-lg mb-1">Write To Us</h3>
-              <p className="text-gray-600 text-sm mb-3">
+              <h3 className="font-semibold text-base mb-1">Write To Us</h3>
+              <p className="text-gray-500 text-sm mb-2">
                 Fill out our form and we will contact you within 24 hours.
               </p>
-
-              <p className="text-sm">Emails: customer@exclusive.com</p>
-              <p className="text-sm mt-1">Emails: support@exclusive.com</p>
+              <p className="text-sm">customer@exclusive.com</p>
+              <p className="text-sm mt-1">support@exclusive.com</p>
             </div>
           </div>
 
         </div>
 
-        {}
-        <div className="border rounded-xl p-8 shadow-sm">
+        {/* Right: form */}
+        <div className="border rounded-xl p-6 md:p-8 shadow-sm">
+          <form onSubmit={handleSubmit} className="space-y-4">
 
-          {}
-          <form onSubmit={handleSubmit}>
-            <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <input
                 type="text"
                 placeholder="Your Name *"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="bg-gray-100 px-4 py-3 rounded-md outline-none text-sm"
+                className="bg-gray-100 px-4 py-3 rounded-md outline-none text-sm w-full focus:ring-2 focus:ring-red-300 transition"
               />
-
               <input
                 type="email"
                 placeholder="Your Email *"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="bg-gray-100 px-4 py-3 rounded-md outline-none text-sm"
+                className="bg-gray-100 px-4 py-3 rounded-md outline-none text-sm w-full focus:ring-2 focus:ring-red-300 transition"
               />
-
               <input
                 type="text"
                 placeholder="Your Phone *"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="bg-gray-100 px-4 py-3 rounded-md outline-none text-sm"
+                className="bg-gray-100 px-4 py-3 rounded-md outline-none text-sm w-full focus:ring-2 focus:ring-red-300 transition"
               />
             </div>
 
-            {}
             <textarea
               placeholder="Your Message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="bg-gray-100 px-4 py-3 rounded-md w-full h-48 outline-none text-sm"
-            ></textarea>
+              className="bg-gray-100 px-4 py-3 rounded-md w-full h-40 md:h-48 outline-none text-sm resize-none focus:ring-2 focus:ring-red-300 transition"
+            />
 
-            {}
-            <div className="flex justify-end mt-4">
-              <button type="submit" className="
-                bg-red-500 hover:bg-red-600 text-white px-8 py-3 rounded-md 
-                transition text-sm
-              ">
-                Send Massage
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="bg-red-500 hover:bg-red-600 text-white px-8 py-3 rounded-md transition text-sm font-medium w-full sm:w-auto"
+              >
+                Send Message
               </button>
             </div>
-          </form>
 
+          </form>
         </div>
 
       </div>

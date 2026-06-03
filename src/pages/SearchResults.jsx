@@ -18,7 +18,7 @@ export default function SearchResults({ products }) {
   }, [normalized, products]);
 
   return (
-    <section className="container mx-auto px-10 py-14">
+    <section className="container mx-auto px-4 md:px-10 py-10 md:py-14">
       <h1 className="text-2xl font-bold mb-4">Search results</h1>
       <p className="text-gray-600 mb-8">
         Showing results for <span className="font-semibold">{query}</span>

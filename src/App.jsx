@@ -68,7 +68,15 @@ function AppContent() {
           <Route path="/account" element={<AccountProfile />} />
           <Route path="/like" element={<Like productData={productData} />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/categorypage/:id" element={<CategoryPage categoryData={categoryData} productData={productData} />} />
+          <Route
+            path="/categorypage/:id"
+            element={
+              <CategoryPage
+                categoryData={categoryData}
+                productData={productData}
+              />
+            }
+          />
           <Route path="*" element={<NotFound />} />
         </Routes>
         <Footer />
